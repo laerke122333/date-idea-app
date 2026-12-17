@@ -1,3 +1,4 @@
+
 name: Supabase keep alive
 
 on:
@@ -15,6 +16,16 @@ jobs:
     steps:
       - name: Ping Supabase
         run: |
-          curl --fail --silent --show-error --output /dev/null \
+          HTTP_STATUS=$(curl --silent --show-error \
+            --output /tmp/response.txt \
+            --write-out "%{http_code}" \
             "${{ secrets.VITE_SUPABASE_URL }}/rest/v1/${{ env.PING_TABLE }}?select=id&limit=1" \
-            -H "apikey: ${{ secrets.SUPABASE_SECRET_KEY }}"
+            -H "apikey: ${{ secrets.SUPABASE_SECRET_KEY }}")
+
+          echo "HTTP status: $HTTP_STATUS"
+          echo "Supabase response:"
+          cat /tmp/response.txt
+
+          if [ "$HTTP_STATUS" -lt 200 ] || [ "$HTTP_STATUS" -ge 300 ]; then
+            exit 1
+          fi
